@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>WoW Raider Prospect Finder</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#0e0e12; color:#eee; padding:20px; }
+    h1 { color:#ffd100; }
+    form { margin-bottom:20px; }
+    label { display:block; margin-top:10px; }
+    input, select, button {
+      padding:8px; margin-top:5px; width:250px;
+    }
+    button { background:#ffd100; border:none; font-weight:bold; cursor:pointer; }
+    table { border-collapse: collapse; margin-top:20px; width:100%; }
+    th, td { border:1px solid #444; padding:8px; text-align:left; }
+    th { background:#222; }
+  </style>
+</head>
+<body>
+  <h1>WoW Raider Prospect Finder</h1>
+
+  <form id="searchForm">
+    <label>Region
+      <select id="region">
+        <option value="us">US</option>
+        <option value="eu">EU</option>
+      </select>
+    </label>
+
+    
+
+    <label>Class (optional)
+      <input id="class" placeholder="Warlock" />
+    </label>
+
+    <label>Role Priority
+      <select id="role">
+        <option value="dps">DPS</option>
+        <option value="healer">Healer</option>
+        <option value="tank">Tank</option>
+      </select>
+    </label>
+
+    <label>Bench Safety Mode
+      <select id="bench">
+        <option value="off">Off</option>
+        <option value="on">On (Late-tier CE)</option>
+      </select>
+    </label>
+
+    <label>Minimum Mythic+ Score
+      <input id="score" type="number" value="2800" />
+    </label>
+
+    <label>Minimum Mythic Bosses Killed
+      <input id="bosses" type="number" value="6" />
+    </label>
+
+    <button type="submit">Search</button>
+    <button type="button" id="export">Export to Google Sheets</button>
+  </form>
+
+  <table id="results" style="display:none;">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Class</th>
+        <th>Item Level</th>
+        <th>M+ Score</th>
+        <th>Mythic Kills</th>
+        <th>CE Score</th>
+        <th>Tier Fit</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    const form = document.getElementById('searchForm');
+    const table = document.getElementById('results');
+    const tbody = table.querySelector('tbody');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      tbody.innerHTML = '';
+      table.style.display = 'none';
+
+      // NOTE: Raider.IO does NOT allow direct browser-wide searches.
+      // This demo expects a backend proxy (Flask/Node) to avoid CORS.
+      const payload = {
+        region: document.getElementById('region').value,
+        wow_class: document.getElementById('class').value,
+        role: document.getElementById('role').value,
+        bench_mode: document.getElementById('bench').value,
+        min_score: document.getElementById('score').value,
+        min_bosses: document.getElementById('bosses').value
+      };
+
+      const res = await fetch('/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      data.forEach(p => {
+        const row = document.createElement('tr');
+        row.innerHTML = `<td>${p.name}</td><td>${p.class}</td><td>${p.ilvl}</td><td>${p.score}</td><td>${p.mythic_kills}</td><td>${p.ce_score}</td><td>${p.tier_fit}</td>`;
+        tbody.appendChild(row);
+      });
+
+      table.style.display = 'table';
+    });
+  </script>
+</body>
+</html>
